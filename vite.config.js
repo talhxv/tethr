@@ -1,11 +1,13 @@
 import { defineConfig, loadEnv } from 'vite'
 import { handle as handleBooking, BOOKING_PATHS } from './lib/booking/handlers.js'
+import { PUBLIC_IMAGES_ORIGIN } from './lib/images.js'
+import { handle as handleImages } from './lib/images-api.js'
 
 // Vanity redirect to the talent-pool Tally form, shareable as tethrhq.com/pool
 // instead of the raw tally.so link. Mirrors the redirect in vercel.json.
 const POOL_REDIRECT_URL = 'https://tally.so/r/Y5vkxd?position=Talent%20pool'
 
-/* /positions, /positions/<job-slug>, /apply, and /book are clean URLs onto their
+/* /positions, /positions/<job-slug>, /apply, /book and /images are clean URLs onto their
    .html entries (the positions page routes the slug client-side). Prod is
    handled by the same rewrites in vercel.json; this middleware mirrors
    them for dev/preview. */
@@ -17,6 +19,8 @@ const positionsCleanUrls = () => (req, res, next) => {
     req.url = '/apply.html'
   } else if (path === '/book') {
     req.url = '/book.html'
+  } else if (path === '/images') {
+    req.url = '/images.html'
   } else if (path === '/pool') {
     res.writeHead(302, { Location: POOL_REDIRECT_URL })
     res.end()
@@ -42,13 +46,29 @@ const bookingApi = () => (req, res, next) => {
   })
 }
 
+/* /api/images (the hosted-image uploads) for dev and preview. Same handler as
+   api/images.js on Vercel and server.js in Docker. */
+const imagesApi = () => (req, res, next) => {
+  const [path, search = ''] = req.url.split('?')
+  if (path !== '/api/images') return next()
+  const query = Object.fromEntries(new URLSearchParams(search))
+
+  const chunks = []
+  req.on('data', (c) => chunks.push(c))
+  req.on('end', async () => {
+    const { status, body } = await handleImages(req.method, Buffer.concat(chunks).toString('utf8') || null, { headers: req.headers, query })
+    res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+    res.end(JSON.stringify(body))
+  })
+}
+
 export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, process.cwd(), '')
 
   // The booking handlers read process.env, as they do in production; give
   // them what's in .env without overriding the real environment
   for (const [key, value] of Object.entries(env)) {
-    if (/^(NOTION_|GOOGLE_|BOOKING_|TURNSTILE_|VITE_NOTION_TOKEN$|CRON_SECRET$)/.test(key) && process.env[key] === undefined) process.env[key] = value
+    if (/^(NOTION_|GOOGLE_|BOOKING_|TURNSTILE_|VITE_NOTION_TOKEN$|CRON_SECRET$|IMAGES_PASSWORD$|SUPABASE_SERVICE_ROLE_KEY$)/.test(key) && process.env[key] === undefined) process.env[key] = value
   }
 
   return {
@@ -60,6 +80,11 @@ export default defineConfig(({ mode, command }) => {
         name: 'positions-clean-urls',
         configureServer(server) { server.middlewares.use(positionsCleanUrls()) },
         configurePreviewServer(server) { server.middlewares.use(positionsCleanUrls()) },
+      },
+      {
+        name: 'images-api',
+        configureServer(server) { server.middlewares.use(imagesApi()) },
+        configurePreviewServer(server) { server.middlewares.use(imagesApi()) },
       },
       {
         name: 'booking-api',
@@ -79,12 +104,19 @@ export default defineConfig(({ mode, command }) => {
           positions: 'positions.html',
           apply:     'apply.html',
           book:      'book.html',
+          images:    'images.html',
           notFound:  '404.html',
         },
       },
     },
     server: {
       proxy: {
+        // Hosted images, as vercel.json and server.js forward them in prod.
+        '/i/': {
+          target: new URL(PUBLIC_IMAGES_ORIGIN).origin,
+          changeOrigin: true,
+          rewrite: path => path.replace(/^\/i\//, `${new URL(PUBLIC_IMAGES_ORIGIN).pathname}/`),
+        },
         '/notion-api': {
           target: 'https://api.notion.com',
           changeOrigin: true,

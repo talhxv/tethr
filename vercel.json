@@ -6,6 +6,8 @@
     { "source": "/positions", "destination": "/positions.html" },
     { "source": "/positions/:slug", "destination": "/api/position-page?slug=:slug" },
     { "source": "/apply", "destination": "/apply.html" },
-    { "source": "/book", "destination": "/book.html" }
+    { "source": "/book", "destination": "/book.html" },
+    { "source": "/images", "destination": "/images.html" },
+    { "source": "/i/:file", "destination": "https://lkdmfnrxtpofqmvfltxq.supabase.co/storage/v1/object/public/public-images/:file" }
   ]
 }

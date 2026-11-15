@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { respond as respondBooking, BOOKING_PATHS } from './lib/booking/handlers.js'
+import { PUBLIC_IMAGES_ORIGIN, PUBLIC_IMAGE_FILE } from './lib/images.js'
+import { respond as respondImages } from './lib/images-api.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const DIST = path.join(__dirname, 'dist')
@@ -15,6 +17,10 @@ const SITE = process.env.SITE_URL ?? 'https://tethrhq.com'
 const PORT = process.env.PORT ?? 3000
 
 const app = express()
+// /api/images takes the image itself as base64 JSON, so it gets a body limit
+// above the 100kb default. Registered before the global parser, which would
+// otherwise refuse the body first.
+app.all('/api/images', express.json({ limit: '4mb' }), respondImages)
 // Keep the raw body around for Tally's webhook signature check — HMAC has to
 // run over the exact bytes Tally signed, not a re-serialized JSON.stringify
 app.use(express.json({ verify: (req, res, buf) => { req.rawBody = buf } }))
@@ -346,10 +352,33 @@ app.get('/positions/:slug', async (req, res, next) => {
   res.send(html)
 })
 
+// ---- /i/:file -------------------------------------------------------------
+// Hosted images (email signatures, page graphics), forwarded from the public
+// storage bucket (uploaded on /images). Mirrors the /i rewrite in vercel.json.
+app.get('/i/:file', async (req, res) => {
+  if (!PUBLIC_IMAGE_FILE.test(req.params.file)) {
+    return res.status(404).sendFile(path.join(DIST, '404.html'))
+  }
+  try {
+    const upstream = await fetch(`${PUBLIC_IMAGES_ORIGIN}/${req.params.file}`, {
+      signal: AbortSignal.timeout(10_000),
+    })
+    if (!upstream.ok) {
+      return res.status(404).sendFile(path.join(DIST, '404.html'))
+    }
+    res.setHeader('Content-Type', upstream.headers.get('content-type') ?? 'application/octet-stream')
+    res.setHeader('Cache-Control', upstream.headers.get('cache-control') ?? 'public, max-age=3600')
+    res.send(Buffer.from(await upstream.arrayBuffer()))
+  } catch {
+    res.status(502).end()
+  }
+})
+
 // ---- clean URLs + static assets -------------------------------------------
 app.get('/positions', (_req, res) => res.sendFile(path.join(DIST, 'positions.html')))
 app.get('/apply', (_req, res) => res.sendFile(path.join(DIST, 'apply.html')))
 app.get('/book', (_req, res) => res.sendFile(path.join(DIST, 'book.html')))
+app.get('/images', (_req, res) => res.sendFile(path.join(DIST, 'images.html')))
 
 // Vanity redirect to the talent-pool Tally form, shareable as tethrhq.com/pool
 // instead of the raw tally.so link. Mirrors the redirect in vercel.json.
