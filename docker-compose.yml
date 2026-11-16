@@ -11,7 +11,8 @@ services:
       # Book a Call (see booking-setup.md). NOTION_TOKEN falls back to
       # VITE_NOTION_TOKEN when left empty.
       - NOTION_TOKEN=${NOTION_TOKEN:-}
-      - NOTION_LEADS_DB_ID=${NOTION_LEADS_DB_ID:-}
+      # The leads database id is not a secret, so it has a default here.
+      - NOTION_LEADS_DB_ID=${NOTION_LEADS_DB_ID:-3f336375-1b29-813d-8270-d3075740ab2c}
       - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
       - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
       - GOOGLE_REFRESH_TOKEN=${GOOGLE_REFRESH_TOKEN:-}
@@ -30,5 +31,9 @@ services:
       - BOOKING_BUFFER_MINUTES=${BOOKING_BUFFER_MINUTES:-15}
       - BOOKING_MIN_NOTICE_HOURS=${BOOKING_MIN_NOTICE_HOURS:-12}
       - BOOKING_HORIZON_DAYS=${BOOKING_HORIZON_DAYS:-14}
+      # Hosted images (/images, see CLAUDE.md). Both empty = the page answers
+      # "not set up". Secrets: set them in the host's env (Coolify), never here.
+      - IMAGES_PASSWORD=${IMAGES_PASSWORD:-}
+      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY:-}
     expose:
       - "3000"
