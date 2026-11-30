@@ -10,6 +10,7 @@ import crypto from 'node:crypto'
 import { respond as respondBooking, BOOKING_PATHS } from './lib/booking/handlers.js'
 import { PUBLIC_IMAGES_ORIGIN, PUBLIC_IMAGE_FILE } from './lib/images.js'
 import { respond as respondImages } from './lib/images-api.js'
+import { respond as respondHrmsJobs, findHrmsPageJob } from './lib/hrms-jobs.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const DIST = path.join(__dirname, 'dist')
@@ -25,6 +26,10 @@ app.all('/api/images', express.json({ limit: '4mb' }), respondImages)
 // run over the exact bytes Tally signed, not a re-serialized JSON.stringify
 app.use(express.json({ verify: (req, res, buf) => { req.rawBody = buf } }))
 app.disable('x-powered-by')
+
+// ---- /api/hrms-jobs ------------------------------------------------------
+// Roles posted in the HRMS, shown alongside the Notion roles (lib/hrms-jobs.js)
+app.get('/api/hrms-jobs', respondHrmsJobs)
 
 // ---- /api/notion ---------------------------------------------------------
 app.post('/api/notion', async (req, res) => {
@@ -267,10 +272,11 @@ app.get('/positions/:slug', async (req, res, next) => {
     return next()
   }
 
-  let job = null
+  // The HRMS first, as the positions page does when both have the slug
+  let job = slug ? await findHrmsPageJob(slug) : null
   const token = process.env.VITE_NOTION_TOKEN
   const dbId = process.env.VITE_NOTION_DB_ID
-  if (token && dbId && slug) {
+  if (!job && token && dbId && slug) {
     try {
       const notion = await fetch(`https://api.notion.com/v1/databases/${dbId}/query`, {
         method: 'POST',

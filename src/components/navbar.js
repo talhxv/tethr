@@ -1,5 +1,5 @@
 import { initStickerSplash } from './sticker-splash.js'
-import { fetchJobs } from '../lib/notion.js'
+import { fetchAllJobs } from '../lib/jobs.js'
 import tethrLogo from '../assets/tethrlogo.svg'
 import tethrFontLogo from '../assets/tethrfontlogo.svg'
 import arrowSlantUp from '../assets/arrowslantup.svg'
@@ -259,10 +259,10 @@ export function init() {
   initStickerSplash()
 
   // Sneaky little notification dot on "Open Positions" — invisible until
-  // Notion confirms there's actually something open
+  // the HRMS or Notion confirms there's actually something open
   const navBlob = document.getElementById('navBlob')
   if (navBlob) {
-    fetchJobs()
+    fetchAllJobs()
       .then(jobs => { if (jobs.length) navBlob.classList.add('is-visible') })
       .catch(() => {})
   }

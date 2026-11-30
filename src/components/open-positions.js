@@ -1,4 +1,4 @@
-import { fetchJobs } from '../lib/notion.js'
+import { fetchAllJobs } from '../lib/jobs.js'
 import { exciteNavbar } from './navbar.js'
 import chainBg from '../assets/fullylinkedvectorchainbluephone.svg'
 
@@ -18,6 +18,10 @@ const escapeAttr = (s) =>
 
 // Apply links navigate to the full-page Tally form (role pre-filled via the
 // ?position= query param, which maps to the form's hidden "position" field).
+// Roles posted in the HRMS carry their own applyUrl (the HRMS application
+// form) and use that instead.
+const applyHref = (job) =>
+  job.applyUrl || `${TALLY_FORM_URL}?position=${encodeURIComponent(job.title)}`
 
 const DEPT_COLORS = {
   Engineering: { bg: 'rgba(7,85,233,0.08)',   text: '#0755E9' },
@@ -140,7 +144,7 @@ function detailHtml(job) {
     ${whoWeAreHtml}
 
     <div class="op-detail__cta">
-      <a href="${TALLY_FORM_URL}?position=${encodeURIComponent(job.title)}" class="op-detail__apply" data-apply data-position="${escapeAttr(job.title)}" target="_blank" rel="noopener">Apply for this role
+      <a href="${escapeAttr(applyHref(job))}" class="op-detail__apply" data-apply data-position="${escapeAttr(job.title)}" target="_blank" rel="noopener">Apply for this role
         <svg width="12" height="12" viewBox="0 0 11 11" fill="none">
           <path d="M1.5 9.5L9.5 1.5M9.5 1.5H3.5M9.5 1.5V7.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
@@ -329,7 +333,7 @@ export async function init() {
     const cta = list.querySelector('.op-detail__cta')
     if (!heroAnchor || !cta) return
 
-    stickyBtn.href = `${TALLY_FORM_URL}?position=${encodeURIComponent(job.title)}`
+    stickyBtn.href = applyHref(job)
 
     heroObserver = new IntersectionObserver(([entry]) => {
       heroPastView = !entry.isIntersecting
@@ -363,7 +367,7 @@ export async function init() {
 
   let fetchError = false
   try {
-    jobs = await fetchJobs()
+    jobs = await fetchAllJobs()
   } catch (err) {
     console.error('Failed to load positions:', err)
     fetchError = true

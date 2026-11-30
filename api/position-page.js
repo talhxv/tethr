@@ -5,6 +5,8 @@
 // generic positions-page preview. The SPA in positions.html then takes over
 // in the browser exactly as before.
 
+import { findHrmsPageJob } from '../lib/hrms-jobs.js'
+
 const SITE = 'https://tethrhq.com'
 
 const esc = (s) =>
@@ -126,10 +128,11 @@ export default async function handler(req, res) {
   if (!shellRes.ok) return res.status(500).send('Shell unavailable')
   let html = await shellRes.text()
 
-  let job = null
+  // The HRMS first, as the positions page does when both have the slug
+  let job = slug ? await findHrmsPageJob(slug) : null
   const token = process.env.VITE_NOTION_TOKEN
   const dbId  = process.env.VITE_NOTION_DB_ID
-  if (token && dbId && slug) {
+  if (!job && token && dbId && slug) {
     try {
       const notion = await fetch(`https://api.notion.com/v1/databases/${dbId}/query`, {
         method: 'POST',

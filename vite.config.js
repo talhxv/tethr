@@ -2,6 +2,7 @@ import { defineConfig, loadEnv } from 'vite'
 import { handle as handleBooking, BOOKING_PATHS } from './lib/booking/handlers.js'
 import { PUBLIC_IMAGES_ORIGIN } from './lib/images.js'
 import { handle as handleImages } from './lib/images-api.js'
+import { handle as handleHrmsJobs } from './lib/hrms-jobs.js'
 
 // Vanity redirect to the talent-pool Tally form, shareable as tethrhq.com/pool
 // instead of the raw tally.so link. Mirrors the redirect in vercel.json.
@@ -62,13 +63,24 @@ const imagesApi = () => (req, res, next) => {
   })
 }
 
+/* /api/hrms-jobs (roles posted in the HRMS) for dev and preview. Same handler
+   as api/hrms-jobs.js on Vercel and server.js in Docker. Point HRMS_API_URL at
+   http://localhost:3000 in .env to read a local HRMS instead of production. */
+const hrmsJobsApi = () => async (req, res, next) => {
+  const [path] = req.url.split('?')
+  if (path !== '/api/hrms-jobs') return next()
+  const { status, body } = await handleHrmsJobs(req.method)
+  res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+  res.end(JSON.stringify(body))
+}
+
 export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, process.cwd(), '')
 
   // The booking handlers read process.env, as they do in production; give
   // them what's in .env without overriding the real environment
   for (const [key, value] of Object.entries(env)) {
-    if (/^(NOTION_|GOOGLE_|BOOKING_|TURNSTILE_|VITE_NOTION_TOKEN$|CRON_SECRET$|IMAGES_PASSWORD$|SUPABASE_SERVICE_ROLE_KEY$)/.test(key) && process.env[key] === undefined) process.env[key] = value
+    if (/^(NOTION_|GOOGLE_|BOOKING_|TURNSTILE_|VITE_NOTION_TOKEN$|CRON_SECRET$|IMAGES_PASSWORD$|SUPABASE_SERVICE_ROLE_KEY$|HRMS_API_URL$|HRMS_APP_URL$)/.test(key) && process.env[key] === undefined) process.env[key] = value
   }
 
   return {
@@ -85,6 +97,11 @@ export default defineConfig(({ mode, command }) => {
         name: 'images-api',
         configureServer(server) { server.middlewares.use(imagesApi()) },
         configurePreviewServer(server) { server.middlewares.use(imagesApi()) },
+      },
+      {
+        name: 'hrms-jobs-api',
+        configureServer(server) { server.middlewares.use(hrmsJobsApi()) },
+        configurePreviewServer(server) { server.middlewares.use(hrmsJobsApi()) },
       },
       {
         name: 'booking-api',
