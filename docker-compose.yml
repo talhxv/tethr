@@ -13,6 +13,11 @@ services:
       - NOTION_TOKEN=${NOTION_TOKEN:-}
       # The leads database id is not a secret, so it has a default here.
       - NOTION_LEADS_DB_ID=${NOTION_LEADS_DB_ID:-3f336375-1b29-813d-8270-d3075740ab2c}
+      # Leads go to the HRMS when the token is set (it must equal the HRMS's
+      # WEBSITE_LEADS_TOKEN); empty keeps them in Notion. Secret: host env only.
+      - HRMS_LEADS_TOKEN=${HRMS_LEADS_TOKEN:-}
+      - HRMS_API_URL=${HRMS_API_URL:-}
+      - HRMS_APP_URL=${HRMS_APP_URL:-}
       - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
       - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
       - GOOGLE_REFRESH_TOKEN=${GOOGLE_REFRESH_TOKEN:-}

@@ -80,7 +80,7 @@ export default defineConfig(({ mode, command }) => {
   // The booking handlers read process.env, as they do in production; give
   // them what's in .env without overriding the real environment
   for (const [key, value] of Object.entries(env)) {
-    if (/^(NOTION_|GOOGLE_|BOOKING_|TURNSTILE_|VITE_NOTION_TOKEN$|CRON_SECRET$|IMAGES_PASSWORD$|SUPABASE_SERVICE_ROLE_KEY$|HRMS_API_URL$|HRMS_APP_URL$)/.test(key) && process.env[key] === undefined) process.env[key] = value
+    if (/^(NOTION_|GOOGLE_|BOOKING_|TURNSTILE_|VITE_NOTION_TOKEN$|CRON_SECRET$|IMAGES_PASSWORD$|SUPABASE_SERVICE_ROLE_KEY$|HRMS_API_URL$|HRMS_APP_URL$|HRMS_LEADS_TOKEN$)/.test(key) && process.env[key] === undefined) process.env[key] = value
   }
 
   return {

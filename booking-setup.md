@@ -84,6 +84,8 @@ Server-side only. None start with `VITE_`, so none reach the browser bundle.
 
 | Variable | Required | What it is for |
 |---|---|---|
+| `HRMS_LEADS_TOKEN` | for HRMS leads | Set = leads are stored in the Tethr HRMS instead of Notion (section "Leads in the HRMS"). Must equal the HRMS API's `WEBSITE_LEADS_TOKEN`. |
+| `HRMS_API_URL` / `HRMS_APP_URL` | no | HRMS API and web app. Default `https://api.tethrhq.com` and `https://app.tethrhq.com`. |
 | `NOTION_TOKEN` | yes* | Notion integration token. *Falls back to the existing `VITE_NOTION_TOKEN`, so it can be left unset if that integration can see the leads database. |
 | `NOTION_LEADS_DB_ID` | yes | The leads database (step 2). |
 | `GOOGLE_CLIENT_ID` | for booking | OAuth client (step 3). |
@@ -106,6 +108,20 @@ Server-side only. None start with `VITE_`, so none reach the browser bundle.
 Without the Notion pair, `/api/lead` answers 502 and the form shows "Not
 sent". Without the Google four, leads still save and the card falls back to
 "we'll reach you at <email>".
+
+## Leads in the HRMS
+
+With `HRMS_LEADS_TOKEN` set, `lib/booking/hrms.js` replaces Notion: leads are
+created, read and marked booked through the HRMS API
+(`/integrations/website/leads`), appear on the HRMS **Leads** page, and the
+calendar event links to that page. The HRMS sends the team's Slack alerts. The
+Notion pair is then unused; leads already in Notion stay there.
+
+To switch: set `WEBSITE_LEADS_TOKEN` on the HRMS API (32 characters or more,
+random) and deploy it, then set the same value as `HRMS_LEADS_TOKEN` wherever
+this site runs and redeploy. To go back to Notion, clear `HRMS_LEADS_TOKEN`.
+A visitor who is between the two steps of the form during a switch has to
+submit it again.
 
 ## 2. The Notion leads database
 

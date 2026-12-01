@@ -199,7 +199,7 @@ test('POST /api/book retries the lead update once; a second failure is still a 2
     console.error = quiet
   }
   assert.equal((await mock({})).body.leads.find((l) => l.id === leadId).booked, false)
-  assert.match(logged[0], /created but the Notion row was not updated/)
+  assert.match(logged[0], /created but the lead was not updated/)
 })
 
 // ── Captcha ──
