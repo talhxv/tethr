@@ -34,6 +34,13 @@ test('maps a feed role to the site job record with an HRMS apply link', () => {
   assert.equal(job.status, 'open')
 })
 
+test('a role with its own apply link uses it instead of the HRMS form', () => {
+  const custom = toSiteJob({ ...feedJob, applyUrl: 'https://forms.gle/abc123', applyPath: null })
+  assert.equal(custom.applyUrl, 'https://forms.gle/abc123')
+  const unsafe = toSiteJob({ ...feedJob, applyUrl: 'javascript:alert(1)' }, 'https://app.tethrhq.com')
+  assert.equal(unsafe.applyUrl, 'https://app.tethrhq.com/apply/token-1')
+})
+
 test('reads the feed from HRMS_API_URL', async () => {
   let requested = ''
   const jobs = await fetchHrmsJobs({
